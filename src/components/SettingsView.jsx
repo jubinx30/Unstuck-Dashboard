@@ -10,7 +10,7 @@ const AUDIT_CATEGORIES = [
   { key: 'sessions', label: 'Sessions' },
   { key: 'clinicians', label: 'Clinicians' },
   { key: 'applications', label: 'Applications' },
-  { key: 'clients', label: 'Clients' },
+  { key: 'clients', label: 'Users' },
   { key: 'payouts', label: 'Payouts' },
   { key: 'settings', label: 'Settings' },
 ];
@@ -159,7 +159,7 @@ export default function SettingsView({ onNotify }) {
                   24/7 Crisis Support Banner
                 </p>
                 <p className="font-body text-[12px] text-light-on-surface-variant">
-                  Display emergency helpline on client Account screens
+                  Display emergency helpline on user Account screens
                 </p>
               </div>
               <button

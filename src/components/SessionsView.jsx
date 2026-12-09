@@ -117,7 +117,7 @@ export default function SessionsView({ search, onNotify }) {
               <thead>
                 <tr className="border-b border-light-outline-variant/40 bg-light-surface-container-low/60 font-body text-[11px] uppercase tracking-wider text-light-on-surface-variant">
                   <th className="py-3 px-4">ID</th>
-                  <th className="py-3 px-4">Client</th>
+                  <th className="py-3 px-4">User</th>
                   <th className="py-3 px-4">Clinician</th>
                   <th className="py-3 px-4">Slot (IST)</th>
                   <th className="py-3 px-4">Format</th>
@@ -319,7 +319,7 @@ function SessionDetailDrawer({ booking, onClose, onNotify }) {
             </span>
           </div>
           <div>
-            <span className="text-[11px] text-light-outline block">Client Email</span>
+            <span className="text-[11px] text-light-outline block">User Email</span>
             <span className="font-mono text-[12px] text-light-on-surface break-all">
               {booking.client_email || '—'}
             </span>
@@ -451,7 +451,7 @@ function SessionDetailDrawer({ booking, onClose, onNotify }) {
                 onChange={(e) => setCancelRefund(e.target.checked)}
                 className="rounded text-light-primary"
               />
-              <span>Refund the client</span>
+              <span>Refund the user</span>
             </label>
             <input
               type="text"

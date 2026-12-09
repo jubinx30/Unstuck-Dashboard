@@ -75,7 +75,7 @@ export default function ClientsView({ search, onNotify }) {
       ) : rows.length === 0 ? (
         <EmptyState
           icon="group"
-          title="No clients found"
+          title="No users found"
           description="Try clearing the search or switching account status filters."
         />
       ) : (
@@ -84,7 +84,7 @@ export default function ClientsView({ search, onNotify }) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-light-outline-variant/40 bg-light-surface-container-low/60 font-body text-[11px] uppercase tracking-wider text-light-on-surface-variant">
-                  <th className="py-3 px-4">Client</th>
+                  <th className="py-3 px-4">User</th>
                   <th className="py-3 px-4">Joined</th>
                   <th className="py-3 px-4">Last Sign-in</th>
                   <th className="py-3 px-4">Format</th>
@@ -181,7 +181,7 @@ function ClientDetailDrawer({ client, onClose, onNotify }) {
         status: nextStatus,
         reason,
       });
-      onNotify?.(`Client marked ${nextStatus}`);
+      onNotify?.(`User marked ${nextStatus}`);
       setSuspendMode(false);
       onClose();
     } catch (err) {
@@ -240,7 +240,7 @@ function ClientDetailDrawer({ client, onClose, onNotify }) {
         {/* Account Actions */}
         <div className="flex flex-col gap-2 pt-2 border-t border-light-outline-variant/30">
           <p className="font-body text-[12px] text-light-on-surface-variant">
-            Suspended clients cannot book new sessions.
+            Suspended users cannot book new sessions.
           </p>
           <div className="flex flex-wrap gap-2">
             {client.account_status !== 'flagged' && (
@@ -292,7 +292,7 @@ function ClientDetailDrawer({ client, onClose, onNotify }) {
                 required
                 value={suspendReason}
                 onChange={(e) => setSuspendReason(e.target.value)}
-                placeholder="Reason for suspending client..."
+                placeholder="Reason for suspending user..."
                 className="px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-[13px]"
               />
               <div className="flex justify-end gap-2">

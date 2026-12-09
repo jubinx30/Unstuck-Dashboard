@@ -3,7 +3,7 @@ const NAV_ITEMS = [
   { id: 'sessions', path: '/sessions', label: 'Sessions', icon: 'calendar_today', badgeKey: 'upcomingSessions' },
   { id: 'clinicians', path: '/clinicians', label: 'Clinicians', icon: 'psychology' },
   { id: 'applications', path: '/applications', label: 'Applications', icon: 'verified_user', badgeKey: 'pendingApps' },
-  { id: 'clients', path: '/clients', label: 'Clients', icon: 'group' },
+  { id: 'clients', path: '/clients', label: 'Users', icon: 'group' },
   { id: 'payouts', path: '/payouts', label: 'Payouts & UPI', icon: 'payments', badgeKey: 'pendingPayouts' },
   { id: 'settings', path: '/settings', label: 'Settings & Logs', icon: 'tune' },
 ];

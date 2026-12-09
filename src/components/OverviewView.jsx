@@ -105,7 +105,7 @@ export default function OverviewView() {
           onClick={() => navigate('/clinicians')}
         />
         <KpiCard
-          label="Active Clients"
+          label="Active Users"
           value={String(data.active_clients ?? 0)}
           subtext={`${data.total_clients ?? 0} total`}
           trend={newClients7d > 0 ? `+${newClients7d} this week` : null}

@@ -329,7 +329,7 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
           ) : confirmPause ? (
             <div className="p-3 rounded-md bg-light-error-container/30 border border-light-error/30 flex flex-col gap-2">
               <p className="font-body text-[12px] text-light-on-surface">
-                Pause this clinician&apos;s listing? New clients won&apos;t be able to book them.
+                Pause this clinician&apos;s listing? New users won&apos;t be able to book them.
               </p>
               <div className="flex justify-end gap-2">
                 <button

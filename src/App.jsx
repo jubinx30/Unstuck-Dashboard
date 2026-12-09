@@ -34,8 +34,8 @@ const TAB_META = {
     subtitle: 'Review incoming Unstuck clinician requests and publish verified providers.',
   },
   clients: {
-    title: 'Clients & Accounts',
-    subtitle: 'View member care preferences, session counts, and account status.',
+    title: 'Users & Accounts',
+    subtitle: 'View user care preferences, session counts, and account status.',
   },
   payouts: {
     title: 'Payouts & UPI Ledger',

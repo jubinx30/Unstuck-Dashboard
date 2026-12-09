@@ -57,7 +57,7 @@ export default function CreateBookingModal({ open, onClose, onSuccess }) {
     setFormError('');
 
     if (!selectedClient) {
-      setFormError('Select a client.');
+      setFormError('Select a user.');
       return;
     }
     if (!selectedClinician) {
@@ -96,7 +96,7 @@ export default function CreateBookingModal({ open, onClose, onSuccess }) {
           <div>
             <h2 className="font-headline text-[22px] text-light-on-surface">Create New Booking</h2>
             <p className="font-body text-[12px] text-light-on-surface-variant">
-              Book an open slot for an existing client.
+              Book an open slot for an existing user.
             </p>
           </div>
           <button
@@ -118,7 +118,7 @@ export default function CreateBookingModal({ open, onClose, onSuccess }) {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* 1. Client picker */}
           <div className="flex flex-col gap-1.5">
-            <label className="font-body text-[13px] font-bold text-light-on-surface">1. Client</label>
+            <label className="font-body text-[13px] font-bold text-light-on-surface">1. User</label>
             {selectedClient ? (
               <div className="flex items-center justify-between px-3 py-2 rounded-md bg-light-surface-container-low border border-light-outline-variant/40">
                 <div className="min-w-0">
@@ -141,14 +141,14 @@ export default function CreateBookingModal({ open, onClose, onSuccess }) {
                   type="search"
                   value={clientSearch}
                   onChange={(e) => setClientSearch(e.target.value)}
-                  placeholder="Search client by name or email..."
+                  placeholder="Search user by name or email..."
                   className="w-full px-3 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-[13px]"
                 />
                 <div className="max-h-32 overflow-y-auto border border-light-outline-variant/40 rounded-md divide-y divide-light-outline-variant/25">
                   {clientsQuery.isLoading ? (
-                    <p className="p-2.5 font-body text-[12px] text-light-outline">Searching clients…</p>
+                    <p className="p-2.5 font-body text-[12px] text-light-outline">Searching users…</p>
                   ) : (clientsQuery.data || []).length === 0 ? (
-                    <p className="p-2.5 font-body text-[12px] text-light-outline">No matching clients.</p>
+                    <p className="p-2.5 font-body text-[12px] text-light-outline">No matching users.</p>
                   ) : (
                     (clientsQuery.data || []).map((c) => (
                       <button
