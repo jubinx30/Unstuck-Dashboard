@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unstuck Admin — Clinical Operations Dashboard</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+      /** @type {import('tailwindcss').Config} */
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              'accent': '#C2882B',
+              'success': '#1F5E5B',
+              'light-primary': '#004643',
+              'light-on-primary': '#FFFFFF',
+              'light-primary-container': '#1F5E5B',
+              'light-on-primary-container': '#99D5D1',
+              'light-secondary': '#825500',
+              'light-on-secondary': '#FFFFFF',
+              'light-secondary-container': '#FFBD5C',
+              'light-on-secondary-container': '#744C00',
+              'light-tertiary': '#5F321D',
+              'light-on-tertiary': '#FFFFFF',
+              'light-tertiary-container': '#7B4832',
+              'light-on-tertiary-container': '#FFBA9F',
+              'light-error': '#BA1A1A',
+              'light-on-error': '#FFFFFF',
+              'light-error-container': '#FFDAD6',
+              'light-on-error-container': '#93000A',
+              'light-background': '#F8FAF8',
+              'light-on-background': '#191C1C',
+              'light-surface': '#F8FAF8',
+              'light-surface-dim': '#D8DAD9',
+              'light-surface-bright': '#F8FAF8',
+              'light-surface-container-lowest': '#FFFFFF',
+              'light-surface-container-low': '#F2F4F3',
+              'light-surface-container': '#ECEEED',
+              'light-surface-container-high': '#E7E8E7',
+              'light-surface-container-highest': '#E1E3E2',
+              'light-on-surface': '#191C1C',
+              'light-surface-variant': '#DBE4E3',
+              'light-on-surface-variant': '#3F4948',
+              'light-outline': '#707978',
+              'light-outline-variant': '#BFC8C7',
+              'light-inverse-surface': '#2E3130',
+              'light-inverse-on-surface': '#EFF1F0',
+              'light-inverse-primary': '#95D1CD',
+            },
+            borderRadius: {
+              'sm': '6px',
+              'DEFAULT': '12px',
+              'md': '12px',
+              'lg': '16px',
+              'xl': '24px',
+              'full': '9999px',
+            },
+            fontFamily: {
+              'display': ['"Newsreader"', 'serif'],
+              'headline': ['"Newsreader"', 'serif'],
+              'title': ['"Lato"', 'sans-serif'],
+              'body': ['"Lato"', 'sans-serif'],
+              'label': ['"Lato"', 'sans-serif'],
+              'mono': ['"Source Code Pro"', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=Lato:wght@400;500;700&family=Source+Code+Pro:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary/15 selection:text-light-primary">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
