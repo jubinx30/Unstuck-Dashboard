@@ -324,7 +324,7 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
                         : 'bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container'
                     }`}
                   >
-                    <span>Upcoming Slots</span>
+                    <span>Upcoming</span>
                     <span
                       className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] tabular-nums ${
                         slotTab === 'upcoming'
@@ -344,7 +344,7 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
                         : 'bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container'
                     }`}
                   >
-                    <span>Past Slots</span>
+                    <span>Past</span>
                     <span
                       className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] tabular-nums ${
                         slotTab === 'past'
