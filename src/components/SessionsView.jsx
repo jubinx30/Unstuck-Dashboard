@@ -280,7 +280,7 @@ function SessionDetailDrawer({ booking, onClose, onNotify }) {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-light-on-surface/40">
-      <div className="w-full max-w-md bg-light-surface-container-lowest h-full overflow-y-auto shadow-2xl p-6 flex flex-col gap-5">
+      <div className="w-full max-w-[582px] bg-light-surface-container-lowest h-full overflow-y-auto shadow-2xl p-6 flex flex-col gap-5">
         <div className="flex items-start justify-between gap-3 border-b border-light-outline-variant/30 pb-4">
           <div>
             <p className="font-mono text-[11px] text-light-outline">Booking #{String(booking.id).slice(0, 8)}</p>

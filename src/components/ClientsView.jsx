@@ -193,7 +193,7 @@ function ClientDetailDrawer({ client, onClose, onNotify }) {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-light-on-surface/40">
-      <div className="w-full max-w-md bg-light-surface-container-lowest h-full overflow-y-auto shadow-2xl p-6 flex flex-col gap-5">
+      <div className="w-full max-w-[582px] bg-light-surface-container-lowest h-full overflow-y-auto shadow-2xl p-6 flex flex-col gap-5">
         <div className="flex items-start justify-between gap-3 border-b border-light-outline-variant/30 pb-4">
           <div>
             <h2 className="font-headline text-[22px] text-light-on-surface">{client.full_name}</h2>
