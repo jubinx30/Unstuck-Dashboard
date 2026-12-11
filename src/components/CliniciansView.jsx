@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   PAGE_SIZE,
   useAddSlot,
-  useBookingsList,
   useCliniciansList,
   useClinicianSlots,
   useInviteClinician,
@@ -12,8 +11,7 @@ import {
 } from '../hooks/useAdminQueries';
 import { getFriendlyError } from '../lib/errors';
 import { formatINR, formatSlotIST, istInputToIso, paiseToRupeesNumber, rupeesToPaise } from '../lib/format';
-import { BOOKING_STATUS, CLINICIAN_STATUS, FORMAT_LABELS, getStatusMeta, PAYMENT_STATUS } from '../lib/labels';
-import CallLogsSection from './CallLogsSection';
+import { CLINICIAN_STATUS, getStatusMeta } from '../lib/labels';
 import { Avatar, EmptyState, ErrorState, PaginationBar, TableSkeleton } from './SharedUI';
 
 const CHIPS = [
@@ -182,7 +180,6 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
   const [mountNow] = useState(() => Date.now());
 
   const slotsQuery = useClinicianSlots(clinician.id, true);
-  const bookingsQuery = useBookingsList({ therapistId: clinician.id, limit: 25 });
   const updateTherapist = useUpdateTherapist();
   const setStatus = useSetTherapistStatus();
   const addSlot = useAddSlot();
@@ -496,62 +493,6 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
             </button>
           )}
         </div>
-
-        {/* Sessions & Payment Info */}
-        <div className="flex flex-col gap-2 pt-3 border-t border-light-outline-variant/30">
-          <h3 className="font-headline text-[17px] text-light-on-surface">
-            Sessions & Payment Info
-          </h3>
-          {bookingsQuery.isLoading ? (
-            <p className="font-body text-[12px] text-light-outline">Loading payment info…</p>
-          ) : (bookingsQuery.data || []).length === 0 ? (
-            <p className="font-body text-[12px] text-light-outline">No bookings yet.</p>
-          ) : (
-            <div className="flex flex-col gap-2 max-h-64 overflow-y-auto">
-              {(bookingsQuery.data || []).map((b) => {
-                const bMeta = getStatusMeta(BOOKING_STATUS, b.status);
-                const pMeta = getStatusMeta(PAYMENT_STATUS, b.payment_status, '—');
-                return (
-                  <div
-                    key={b.id}
-                    className="p-3 rounded-md bg-light-surface-container-low flex flex-col gap-1.5 text-[12px]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-body font-bold text-light-on-surface truncate">
-                          {b.client_name || 'Client'}
-                        </p>
-                        <p className="font-body text-[11px] text-light-outline">
-                          {formatSlotIST(b.starts_at)} · {FORMAT_LABELS[b.format] || b.format}
-                        </p>
-                      </div>
-                      <span className="font-mono font-bold text-light-on-surface shrink-0">
-                        {formatINR(b.fee_paise)}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-light-outline-variant/20">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${bMeta.badge}`}>
-                          {bMeta.label}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${pMeta.badge}`}>
-                          Pay: {pMeta.label}
-                        </span>
-                      </div>
-                      {b.payment_reference && (
-                        <span className="font-mono text-[10px] text-light-outline truncate max-w-[160px]">
-                          Ref: {b.payment_reference}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <CallLogsSection therapistId={clinician.id} />
       </div>
     </div>
   );
