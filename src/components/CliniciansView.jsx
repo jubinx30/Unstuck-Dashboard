@@ -47,11 +47,10 @@ export default function CliniciansView({ search, onNotify }) {
               key={c.key}
               type="button"
               onClick={() => setChip(c.key)}
-              className={`px-3.5 py-1.5 rounded-full font-body text-[13px] font-bold transition-colors ${
-                chip === c.key
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'bg-light-surface-container-lowest border border-light-outline-variant/50 text-light-on-surface-variant hover:bg-light-surface-container-low'
-              }`}
+              className={`px-3.5 py-1.5 rounded-full font-body text-[13px] font-bold transition-colors ${chip === c.key
+                ? 'bg-light-primary text-light-on-primary'
+                : 'bg-light-surface-container-lowest border border-light-outline-variant/50 text-light-on-surface-variant hover:bg-light-surface-container-low'
+                }`}
             >
               {c.label}
             </button>

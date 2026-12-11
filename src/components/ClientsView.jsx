@@ -46,20 +46,18 @@ export default function ClientsView({ search, onNotify }) {
               key={c.key}
               type="button"
               onClick={() => setChip(c.key)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-body text-[13px] font-bold transition-colors ${
-                isActive
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'bg-light-surface-container-lowest border border-light-outline-variant/50 text-light-on-surface-variant hover:bg-light-surface-container-low'
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-body text-[13px] font-bold transition-colors ${isActive
+                ? 'bg-light-primary text-light-on-primary'
+                : 'bg-light-surface-container-lowest border border-light-outline-variant/50 text-light-on-surface-variant hover:bg-light-surface-container-low'
+                }`}
             >
               <span>{c.label}</span>
               {count !== null && (
                 <span
-                  className={`px-1.5 py-0.5 rounded-full font-mono text-[11px] tabular-nums ${
-                    isActive
-                      ? 'bg-light-on-primary/20 text-light-on-primary'
-                      : 'bg-light-surface-container text-light-on-surface'
-                  }`}
+                  className={`px-1.5 py-0.5 rounded-full font-mono text-[11px] tabular-nums ${isActive
+                    ? 'bg-light-on-primary/20 text-light-on-primary'
+                    : 'bg-light-surface-container text-light-on-surface'
+                    }`}
                 >
                   {count}
                 </span>
