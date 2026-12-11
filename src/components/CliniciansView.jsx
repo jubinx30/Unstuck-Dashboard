@@ -178,6 +178,7 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
   const [licenseNumber, setLicenseNumber] = useState(clinician.license_number || '');
   const [confirmPause, setConfirmPause] = useState(false);
   const [slotStartLocal, setSlotStartLocal] = useState('');
+  const [slotTab, setSlotTab] = useState('upcoming');
   const [mountNow] = useState(() => Date.now());
 
   const slotsQuery = useClinicianSlots(clinician.id, true);
@@ -315,20 +316,55 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
 
             return (
               <div className="flex flex-col gap-3">
-                {/* Upcoming Slots */}
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-body text-[12px] font-bold text-light-on-surface">
-                      Upcoming Slots
-                    </span>
-                    <span className="font-mono text-[11px] text-light-outline">
+                {/* Slot Category Pills */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSlotTab('upcoming')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-body text-[12px] font-bold transition-colors ${
+                      slotTab === 'upcoming'
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container'
+                    }`}
+                  >
+                    <span>Upcoming Slots</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] tabular-nums ${
+                        slotTab === 'upcoming'
+                          ? 'bg-light-on-primary/20 text-light-on-primary'
+                          : 'bg-light-surface-container text-light-on-surface'
+                      }`}
+                    >
                       {upcomingSlots.length}
                     </span>
-                  </div>
-                  {upcomingSlots.length === 0 ? (
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlotTab('past')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-body text-[12px] font-bold transition-colors ${
+                      slotTab === 'past'
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container'
+                    }`}
+                  >
+                    <span>Past Slots</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] tabular-nums ${
+                        slotTab === 'past'
+                          ? 'bg-light-on-primary/20 text-light-on-primary'
+                          : 'bg-light-surface-container text-light-on-surface'
+                      }`}
+                    >
+                      {pastSlots.length}
+                    </span>
+                  </button>
+                </div>
+
+                {slotTab === 'upcoming' ? (
+                  upcomingSlots.length === 0 ? (
                     <p className="font-body text-[12px] text-light-outline">No upcoming slots.</p>
                   ) : (
-                    <div className="flex flex-col gap-1.5 max-h-44 overflow-y-auto">
+                    <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto">
                       {upcomingSlots.map((slot) => (
                         <div
                           key={slot.id}
@@ -353,39 +389,26 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
                         </div>
                       ))}
                     </div>
-                  )}
-                </div>
-
-                {/* Past Slots */}
-                <div className="flex flex-col gap-1.5 pt-2 border-t border-light-outline-variant/20">
-                  <div className="flex items-center justify-between">
-                    <span className="font-body text-[12px] font-bold text-light-on-surface-variant">
-                      Past Slots
-                    </span>
-                    <span className="font-mono text-[11px] text-light-outline">
-                      {pastSlots.length}
-                    </span>
+                  )
+                ) : pastSlots.length === 0 ? (
+                  <p className="font-body text-[12px] text-light-outline">No past slots.</p>
+                ) : (
+                  <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto">
+                    {pastSlots.map((slot) => (
+                      <div
+                        key={slot.id}
+                        className="flex items-center justify-between px-3 py-2 rounded-md bg-light-surface-container-low/60 text-[12px]"
+                      >
+                        <span className="font-body text-light-on-surface-variant">
+                          {formatSlotIST(slot.starts_at)}
+                        </span>
+                        <span className="font-mono text-[11px] text-light-outline">
+                          {slot.status}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  {pastSlots.length === 0 ? (
-                    <p className="font-body text-[12px] text-light-outline">No past slots.</p>
-                  ) : (
-                    <div className="flex flex-col gap-1.5 max-h-44 overflow-y-auto">
-                      {pastSlots.map((slot) => (
-                        <div
-                          key={slot.id}
-                          className="flex items-center justify-between px-3 py-2 rounded-md bg-light-surface-container-low/60 text-[12px]"
-                        >
-                          <span className="font-body text-light-on-surface-variant">
-                            {formatSlotIST(slot.starts_at)}
-                          </span>
-                          <span className="font-mono text-[11px] text-light-outline">
-                            {slot.status}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
             );
           })()}
