@@ -12,6 +12,7 @@ import {
 import { getFriendlyError } from '../lib/errors';
 import { formatINR, formatSlotIST, istInputToIso, paiseToRupeesNumber, rupeesToPaise } from '../lib/format';
 import { CLINICIAN_STATUS, getStatusMeta } from '../lib/labels';
+import CallLogsSection from './CallLogsSection';
 import { Avatar, EmptyState, ErrorState, PaginationBar, TableSkeleton } from './SharedUI';
 
 const CHIPS = [
@@ -414,6 +415,8 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
             </div>
           )}
         </div>
+
+        <CallLogsSection therapistId={clinician.id} />
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import {
 import { getFriendlyError } from '../lib/errors';
 import { formatDateIST, formatINR, formatSlotIST } from '../lib/format';
 import { BOOKING_STATUS, CLIENT_STATUS, FORMAT_LABELS, getStatusMeta } from '../lib/labels';
+import CallLogsSection from './CallLogsSection';
 import { EmptyState, ErrorState, PaginationBar, TableSkeleton } from './SharedUI';
 
 const CLIENT_CHIPS = [
@@ -349,6 +350,8 @@ function ClientDetailDrawer({ client, onClose, onNotify }) {
             </div>
           )}
         </div>
+
+        <CallLogsSection clientId={client.id} />
       </div>
     </div>
   );

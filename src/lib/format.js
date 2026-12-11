@@ -83,3 +83,13 @@ export function istInputToIso(datetimeLocal) {
   if (Number.isNaN(d.getTime())) return null;
   return d.toISOString();
 }
+
+export function formatDuration(totalSeconds) {
+  const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
+  const hrs = Math.floor(sec / 3600);
+  const mins = Math.floor((sec % 3600) / 60);
+  const rem = sec % 60;
+  if (hrs > 0) return `${hrs}h ${mins}m ${rem}s`;
+  if (mins > 0) return `${mins}m ${rem}s`;
+  return `${rem}s`;
+}

@@ -7,6 +7,7 @@ import * as clientsApi from '../api/clients';
 import * as payoutsApi from '../api/payouts';
 import * as settingsApi from '../api/settings';
 import * as auditApi from '../api/audit';
+import * as callLogsApi from '../api/callLogs';
 
 export const PAGE_SIZE = 25;
 
@@ -32,6 +33,14 @@ export function useBookingsList(filters) {
     queryKey: ['admin', 'bookings', filters],
     queryFn: () => bookingsApi.listBookings({ limit: PAGE_SIZE, ...filters }),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useCallLogs({ therapistId = null, clientId = null, limit = 25 } = {}) {
+  return useQuery({
+    queryKey: ['admin', 'call-logs', therapistId, clientId, limit],
+    queryFn: () => callLogsApi.listCallLogs({ therapistId, clientId, limit }),
+    enabled: Boolean(therapistId || clientId),
   });
 }
 
