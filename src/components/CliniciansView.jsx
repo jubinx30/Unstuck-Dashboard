@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   PAGE_SIZE,
   useAddSlot,
+  useBookingsList,
   useCliniciansList,
   useClinicianSlots,
   useInviteClinician,
@@ -11,7 +12,7 @@ import {
 } from '../hooks/useAdminQueries';
 import { getFriendlyError } from '../lib/errors';
 import { formatINR, formatSlotIST, istInputToIso, paiseToRupeesNumber, rupeesToPaise } from '../lib/format';
-import { CLINICIAN_STATUS, getStatusMeta } from '../lib/labels';
+import { BOOKING_STATUS, CLINICIAN_STATUS, FORMAT_LABELS, getStatusMeta, PAYMENT_STATUS } from '../lib/labels';
 import CallLogsSection from './CallLogsSection';
 import { Avatar, EmptyState, ErrorState, PaginationBar, TableSkeleton } from './SharedUI';
 
@@ -178,8 +179,10 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
   const [licenseNumber, setLicenseNumber] = useState(clinician.license_number || '');
   const [confirmPause, setConfirmPause] = useState(false);
   const [slotStartLocal, setSlotStartLocal] = useState('');
+  const [mountNow] = useState(() => Date.now());
 
-  const slotsQuery = useClinicianSlots(clinician.id, false);
+  const slotsQuery = useClinicianSlots(clinician.id, true);
+  const bookingsQuery = useBookingsList({ therapistId: clinician.id, limit: 25 });
   const updateTherapist = useUpdateTherapist();
   const setStatus = useSetTherapistStatus();
   const addSlot = useAddSlot();
@@ -278,6 +281,117 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
           </button>
         </div>
 
+        {/* Slots Management */}
+        <div className="flex flex-col gap-3">
+          <h3 className="font-headline text-[17px] text-light-on-surface">Slots</h3>
+
+          <form onSubmit={handleAddSlot} className="flex gap-2">
+            <input
+              type="datetime-local"
+              required
+              value={slotStartLocal}
+              onChange={(e) => setSlotStartLocal(e.target.value)}
+              className="flex-1 px-2.5 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-[12px]"
+              aria-label="New slot start time in IST"
+            />
+            <button
+              type="submit"
+              disabled={addSlot.isPending || !slotStartLocal}
+              className="px-3 py-1.5 rounded-md bg-light-primary text-light-on-primary font-body text-[12px] font-bold disabled:opacity-50 shrink-0"
+            >
+              {addSlot.isPending ? 'Adding…' : '+ 60m Slot'}
+            </button>
+          </form>
+
+          {slotsQuery.isLoading ? (
+            <p className="font-body text-[12px] text-light-outline">Loading slots…</p>
+          ) : (() => {
+            const allSlots = slotsQuery.data || [];
+            const upcomingSlots = allSlots.filter(
+              (s) => new Date(s.starts_at).getTime() >= mountNow
+            );
+            const pastSlots = allSlots
+              .filter((s) => new Date(s.starts_at).getTime() < mountNow)
+              .sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime());
+
+            return (
+              <div className="flex flex-col gap-3">
+                {/* Upcoming Slots */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-body text-[12px] font-bold text-light-on-surface">
+                      Upcoming Slots
+                    </span>
+                    <span className="font-mono text-[11px] text-light-outline">
+                      {upcomingSlots.length}
+                    </span>
+                  </div>
+                  {upcomingSlots.length === 0 ? (
+                    <p className="font-body text-[12px] text-light-outline">No upcoming slots.</p>
+                  ) : (
+                    <div className="flex flex-col gap-1.5 max-h-44 overflow-y-auto">
+                      {upcomingSlots.map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="flex items-center justify-between px-3 py-2 rounded-md bg-light-surface-container-low text-[12px]"
+                        >
+                          <div>
+                            <span className="font-body font-bold text-light-on-surface">
+                              {formatSlotIST(slot.starts_at)}
+                            </span>
+                            <span className="ml-2 font-mono text-[11px] text-light-outline">({slot.status})</span>
+                          </div>
+                          {slot.status === 'open' && (
+                            <button
+                              type="button"
+                              disabled={removeSlot.isPending}
+                              onClick={() => handleRemoveSlot(slot.id)}
+                              className="text-light-error hover:underline font-bold text-[11px] disabled:opacity-50"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Past Slots */}
+                <div className="flex flex-col gap-1.5 pt-2 border-t border-light-outline-variant/20">
+                  <div className="flex items-center justify-between">
+                    <span className="font-body text-[12px] font-bold text-light-on-surface-variant">
+                      Past Slots
+                    </span>
+                    <span className="font-mono text-[11px] text-light-outline">
+                      {pastSlots.length}
+                    </span>
+                  </div>
+                  {pastSlots.length === 0 ? (
+                    <p className="font-body text-[12px] text-light-outline">No past slots.</p>
+                  ) : (
+                    <div className="flex flex-col gap-1.5 max-h-44 overflow-y-auto">
+                      {pastSlots.map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="flex items-center justify-between px-3 py-2 rounded-md bg-light-surface-container-low/60 text-[12px]"
+                        >
+                          <span className="font-body text-light-on-surface-variant">
+                            {formatSlotIST(slot.starts_at)}
+                          </span>
+                          <span className="font-mono text-[11px] text-light-outline">
+                            {slot.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+
         {/* Fee & Licence form */}
         <form onSubmit={handleSaveDetails} className="flex flex-col gap-3 p-4 rounded-md bg-light-surface-container-low">
           <div className="flex flex-col gap-1">
@@ -361,57 +475,56 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
           )}
         </div>
 
-        {/* Slots Management */}
-        <div className="flex flex-col gap-3 pt-3 border-t border-light-outline-variant/30">
-          <h3 className="font-headline text-[17px] text-light-on-surface">Booking Slots (IST)</h3>
-
-          <form onSubmit={handleAddSlot} className="flex gap-2">
-            <input
-              type="datetime-local"
-              required
-              value={slotStartLocal}
-              onChange={(e) => setSlotStartLocal(e.target.value)}
-              className="flex-1 px-2.5 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-[12px]"
-              aria-label="New slot start time in IST"
-            />
-            <button
-              type="submit"
-              disabled={addSlot.isPending || !slotStartLocal}
-              className="px-3 py-1.5 rounded-md bg-light-primary text-light-on-primary font-body text-[12px] font-bold disabled:opacity-50 shrink-0"
-            >
-              {addSlot.isPending ? 'Adding…' : '+ 60m Slot'}
-            </button>
-          </form>
-
-          {slotsQuery.isLoading ? (
-            <p className="font-body text-[12px] text-light-outline">Loading slots…</p>
-          ) : (slotsQuery.data || []).length === 0 ? (
-            <p className="font-body text-[12px] text-light-outline">No upcoming slots.</p>
+        {/* Sessions & Payment Info */}
+        <div className="flex flex-col gap-2 pt-3 border-t border-light-outline-variant/30">
+          <h3 className="font-headline text-[17px] text-light-on-surface">
+            Sessions & Payment Info
+          </h3>
+          {bookingsQuery.isLoading ? (
+            <p className="font-body text-[12px] text-light-outline">Loading payment info…</p>
+          ) : (bookingsQuery.data || []).length === 0 ? (
+            <p className="font-body text-[12px] text-light-outline">No bookings yet.</p>
           ) : (
-            <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto">
-              {(slotsQuery.data || []).map((slot) => (
-                <div
-                  key={slot.id}
-                  className="flex items-center justify-between px-3 py-2 rounded-md bg-light-surface-container-low text-[12px]"
-                >
-                  <div>
-                    <span className="font-body font-bold text-light-on-surface">
-                      {formatSlotIST(slot.starts_at)}
-                    </span>
-                    <span className="ml-2 font-mono text-[11px] text-light-outline">({slot.status})</span>
+            <div className="flex flex-col gap-2 max-h-64 overflow-y-auto">
+              {(bookingsQuery.data || []).map((b) => {
+                const bMeta = getStatusMeta(BOOKING_STATUS, b.status);
+                const pMeta = getStatusMeta(PAYMENT_STATUS, b.payment_status, '—');
+                return (
+                  <div
+                    key={b.id}
+                    className="p-3 rounded-md bg-light-surface-container-low flex flex-col gap-1.5 text-[12px]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-body font-bold text-light-on-surface truncate">
+                          {b.client_name || 'Client'}
+                        </p>
+                        <p className="font-body text-[11px] text-light-outline">
+                          {formatSlotIST(b.starts_at)} · {FORMAT_LABELS[b.format] || b.format}
+                        </p>
+                      </div>
+                      <span className="font-mono font-bold text-light-on-surface shrink-0">
+                        {formatINR(b.fee_paise)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-light-outline-variant/20">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${bMeta.badge}`}>
+                          {bMeta.label}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${pMeta.badge}`}>
+                          Pay: {pMeta.label}
+                        </span>
+                      </div>
+                      {b.payment_reference && (
+                        <span className="font-mono text-[10px] text-light-outline truncate max-w-[160px]">
+                          Ref: {b.payment_reference}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  {slot.status === 'open' && (
-                    <button
-                      type="button"
-                      disabled={removeSlot.isPending}
-                      onClick={() => handleRemoveSlot(slot.id)}
-                      className="text-light-error hover:underline font-bold text-[11px] disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

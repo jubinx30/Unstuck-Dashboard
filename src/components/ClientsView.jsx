@@ -8,7 +8,7 @@ import {
 } from '../hooks/useAdminQueries';
 import { getFriendlyError } from '../lib/errors';
 import { formatDateIST, formatINR, formatSlotIST } from '../lib/format';
-import { BOOKING_STATUS, CLIENT_STATUS, FORMAT_LABELS, getStatusMeta } from '../lib/labels';
+import { BOOKING_STATUS, CLIENT_STATUS, FORMAT_LABELS, getStatusMeta, PAYMENT_STATUS } from '../lib/labels';
 import CallLogsSection from './CallLogsSection';
 import { EmptyState, ErrorState, PaginationBar, TableSkeleton } from './SharedUI';
 
@@ -168,8 +168,9 @@ export default function ClientsView({ search, onNotify }) {
 function ClientDetailDrawer({ client, onClose, onNotify }) {
   const [suspendMode, setSuspendMode] = useState(false);
   const [suspendReason, setSuspendReason] = useState('');
+  const [mountNow] = useState(() => Date.now());
 
-  const bookingsQuery = useBookingsList({ clientId: client.id, limit: 10 });
+  const bookingsQuery = useBookingsList({ clientId: client.id, limit: 25 });
   const setClientStatus = useSetClientStatus();
 
   const statusMeta = getStatusMeta(CLIENT_STATUS, client.account_status);
@@ -316,39 +317,102 @@ function ClientDetailDrawer({ client, onClose, onNotify }) {
           )}
         </div>
 
-        {/* Linked Sessions */}
-        <div className="flex flex-col gap-2 pt-3 border-t border-light-outline-variant/30">
-          <h3 className="font-headline text-[17px] text-light-on-surface">Linked Sessions</h3>
+        {/* Linked Sessions (Upcoming & Past) + Payment Info */}
+        <div className="flex flex-col gap-3 pt-3 border-t border-light-outline-variant/30">
+          <h3 className="font-headline text-[17px] text-light-on-surface">
+            Sessions & Payment Info
+          </h3>
           {bookingsQuery.isLoading ? (
             <p className="font-body text-[12px] text-light-outline">Loading sessions…</p>
-          ) : linkedSessions.length === 0 ? (
-            <p className="font-body text-[12px] text-light-outline">No sessions booked yet.</p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {linkedSessions.map((b) => {
-                const bMeta = getStatusMeta(BOOKING_STATUS, b.status);
-                return (
-                  <div
-                    key={b.id}
-                    className="p-3 rounded-md bg-light-surface-container-low flex items-center justify-between gap-2"
-                  >
+          ) : (() => {
+            const upcomingSessions = linkedSessions.filter((b) => {
+              const isPastTime = b.starts_at ? new Date(b.starts_at).getTime() < mountNow : false;
+              return !isPastTime && b.status !== 'completed' && b.status !== 'cancelled';
+            });
+            const pastSessions = linkedSessions.filter(
+              (b) => !upcomingSessions.includes(b)
+            );
+
+            const renderSessionCard = (b) => {
+              const bMeta = getStatusMeta(BOOKING_STATUS, b.status);
+              const pMeta = getStatusMeta(PAYMENT_STATUS, b.payment_status, '—');
+              return (
+                <div
+                  key={b.id}
+                  className="p-3 rounded-md bg-light-surface-container-low flex flex-col gap-1.5 text-[12px]"
+                >
+                  <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-body text-[13px] font-bold text-light-on-surface truncate">
                         {b.therapist_name}
                       </p>
-                      <p className="font-body text-[11px] text-light-outline">{formatSlotIST(b.starts_at)}</p>
+                      <p className="font-body text-[11px] text-light-outline">
+                        {formatSlotIST(b.starts_at)} · {FORMAT_LABELS[b.format] || b.format}
+                      </p>
                     </div>
-                    <div className="text-right shrink-0">
+                    <p className="font-mono text-[12px] font-bold shrink-0">
+                      {formatINR(b.fee_paise)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-light-outline-variant/20">
+                    <div className="flex items-center gap-1.5">
                       <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${bMeta.badge}`}>
                         {bMeta.label}
                       </span>
-                      <p className="font-mono text-[11px] font-bold mt-0.5">{formatINR(b.fee_paise)}</p>
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${pMeta.badge}`}>
+                        Pay: {pMeta.label}
+                      </span>
                     </div>
+                    {b.payment_reference && (
+                      <span className="font-mono text-[10px] text-light-outline truncate max-w-[160px]">
+                        Ref: {b.payment_reference}
+                      </span>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          )}
+                </div>
+              );
+            };
+
+            return (
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-body text-[12px] font-bold text-light-on-surface">
+                      Upcoming Slots
+                    </span>
+                    <span className="font-mono text-[11px] text-light-outline">
+                      {upcomingSessions.length}
+                    </span>
+                  </div>
+                  {upcomingSessions.length === 0 ? (
+                    <p className="font-body text-[12px] text-light-outline">No upcoming sessions.</p>
+                  ) : (
+                    <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
+                      {upcomingSessions.map(renderSessionCard)}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1.5 pt-2 border-t border-light-outline-variant/20">
+                  <div className="flex items-center justify-between">
+                    <span className="font-body text-[12px] font-bold text-light-on-surface-variant">
+                      Past Slots
+                    </span>
+                    <span className="font-mono text-[11px] text-light-outline">
+                      {pastSessions.length}
+                    </span>
+                  </div>
+                  {pastSessions.length === 0 ? (
+                    <p className="font-body text-[12px] text-light-outline">No past sessions.</p>
+                  ) : (
+                    <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
+                      {pastSessions.map(renderSessionCard)}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         <CallLogsSection clientId={client.id} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchAllPayoutsForCsv } from '../api/payouts';
 import {
   PAGE_SIZE,
+  useBookingsList,
   useFinanceSummary,
   usePayoutLedger,
   usePayoutOverview,
@@ -9,7 +10,8 @@ import {
   useSettlePayout,
 } from '../hooks/useAdminQueries';
 import { getFriendlyError } from '../lib/errors';
-import { formatDateTimeIST, formatINR, paiseToRupeesNumber } from '../lib/format';
+import { formatDateTimeIST, formatINR, formatSlotIST, paiseToRupeesNumber } from '../lib/format';
+import { BOOKING_STATUS, getStatusMeta, PAYMENT_STATUS } from '../lib/labels';
 import { EmptyState, ErrorState, PaginationBar, SkeletonBlock, TableSkeleton } from './SharedUI';
 
 const STATUS_CHIPS = [
@@ -23,6 +25,7 @@ export default function PayoutsView({ search, onNotify }) {
   const [chip, setChip] = useState('all');
   const [offset, setOffset] = useState(0);
   const [ledgerOffset, setLedgerOffset] = useState(0);
+  const [paymentsOffset, setPaymentsOffset] = useState(0);
 
   const [settleTarget, setSettleTarget] = useState(null);
   const [settleAllOpen, setSettleAllOpen] = useState(false);
@@ -37,6 +40,7 @@ export default function PayoutsView({ search, onNotify }) {
   const summaryQuery = useFinanceSummary();
   const overviewQuery = usePayoutOverview({ status: activeChip.status, search, offset });
   const ledgerQuery = usePayoutLedger({ offset: ledgerOffset });
+  const paymentsQuery = useBookingsList({ search, offset: paymentsOffset });
 
   const settleOne = useSettlePayout();
   const settleAll = useSettleAllPayouts();
@@ -47,6 +51,9 @@ export default function PayoutsView({ search, onNotify }) {
 
   const ledgerRows = ledgerQuery.data || [];
   const ledgerTotal = ledgerRows[0]?.total_count ?? 0;
+
+  const paymentRows = paymentsQuery.data || [];
+  const paymentsTotal = paymentRows[0]?.total_count ?? 0;
 
   const handleSettleOne = async (e) => {
     e.preventDefault();
@@ -175,6 +182,17 @@ export default function PayoutsView({ search, onNotify }) {
               }`}
             >
               Ledger
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('payments')}
+              className={`px-3 py-1 rounded text-[12px] font-bold transition-colors ${
+                subTab === 'payments'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant'
+              }`}
+            >
+              User Payments
             </button>
           </div>
 
@@ -311,15 +329,69 @@ export default function PayoutsView({ search, onNotify }) {
             />
           </div>
         )
-      ) : ledgerQuery.isLoading ? (
+      ) : subTab === 'ledger' ? (
+        ledgerQuery.isLoading ? (
+          <TableSkeleton rows={6} />
+        ) : ledgerQuery.isError ? (
+          <ErrorState message={getFriendlyError(ledgerQuery.error)} onRetry={ledgerQuery.refetch} />
+        ) : ledgerRows.length === 0 ? (
+          <EmptyState
+            icon="receipt_long"
+            title="No settled payouts yet"
+            description="Settled payout batches will appear in this ledger."
+          />
+        ) : (
+          <div className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant/40 shadow-[0_2px_12px_rgba(25,28,28,0.04)] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-light-outline-variant/40 bg-light-surface-container-low/60 font-body text-[11px] uppercase tracking-wider text-light-on-surface-variant">
+                    <th className="py-3 px-4">Clinician</th>
+                    <th className="py-3 px-4">Sessions</th>
+                    <th className="py-3 px-4">Gross</th>
+                    <th className="py-3 px-4">Platform Fee</th>
+                    <th className="py-3 px-4">Net Payout</th>
+                    <th className="py-3 px-4">Reference</th>
+                    <th className="py-3 px-4">Settled At (IST)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant/25 font-body text-[13px]">
+                  {ledgerRows.map((row) => (
+                    <tr key={row.id} className="hover:bg-light-surface-container-low/40">
+                      <td className="py-3 px-4 font-bold text-light-on-surface">{row.therapist_name}</td>
+                      <td className="py-3 px-4 font-mono tabular-nums">{row.sessions_count}</td>
+                      <td className="py-3 px-4 font-mono tabular-nums">{formatINR(row.gross_paise)}</td>
+                      <td className="py-3 px-4 font-mono tabular-nums">{formatINR(row.platform_fee_paise)}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-success tabular-nums">
+                        {formatINR(row.net_paise)}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[12px] text-light-on-surface">{row.reference}</td>
+                      <td className="py-3 px-4 text-light-on-surface-variant whitespace-nowrap">
+                        {formatDateTimeIST(row.settled_at)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <PaginationBar
+              offset={ledgerOffset}
+              limit={PAGE_SIZE}
+              count={ledgerRows.length}
+              totalCount={ledgerTotal}
+              onPageChange={setLedgerOffset}
+            />
+          </div>
+        )
+      ) : paymentsQuery.isLoading ? (
         <TableSkeleton rows={6} />
-      ) : ledgerQuery.isError ? (
-        <ErrorState message={getFriendlyError(ledgerQuery.error)} onRetry={ledgerQuery.refetch} />
-      ) : ledgerRows.length === 0 ? (
+      ) : paymentsQuery.isError ? (
+        <ErrorState message={getFriendlyError(paymentsQuery.error)} onRetry={paymentsQuery.refetch} />
+      ) : paymentRows.length === 0 ? (
         <EmptyState
-          icon="receipt_long"
-          title="No settled payouts yet"
-          description="Settled payout batches will appear in this ledger."
+          icon="payments"
+          title="No user payments yet"
+          description="User session payments (Razorpay / UPI) will appear here once booked."
         />
       ) : (
         <div className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant/40 shadow-[0_2px_12px_rgba(25,28,28,0.04)] overflow-hidden">
@@ -327,40 +399,55 @@ export default function PayoutsView({ search, onNotify }) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-light-outline-variant/40 bg-light-surface-container-low/60 font-body text-[11px] uppercase tracking-wider text-light-on-surface-variant">
+                  <th className="py-3 px-4">User</th>
                   <th className="py-3 px-4">Clinician</th>
-                  <th className="py-3 px-4">Sessions</th>
-                  <th className="py-3 px-4">Gross</th>
-                  <th className="py-3 px-4">Platform Fee</th>
-                  <th className="py-3 px-4">Net Payout</th>
+                  <th className="py-3 px-4">Slot (IST)</th>
+                  <th className="py-3 px-4">Amount</th>
+                  <th className="py-3 px-4">Payment</th>
                   <th className="py-3 px-4">Reference</th>
-                  <th className="py-3 px-4">Settled At (IST)</th>
+                  <th className="py-3 px-4">Booking</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant/25 font-body text-[13px]">
-                {ledgerRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-light-surface-container-low/40">
-                    <td className="py-3 px-4 font-bold text-light-on-surface">{row.therapist_name}</td>
-                    <td className="py-3 px-4 font-mono tabular-nums">{row.sessions_count}</td>
-                    <td className="py-3 px-4 font-mono tabular-nums">{formatINR(row.gross_paise)}</td>
-                    <td className="py-3 px-4 font-mono tabular-nums">{formatINR(row.platform_fee_paise)}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-success tabular-nums">
-                      {formatINR(row.net_paise)}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-[12px] text-light-on-surface">{row.reference}</td>
-                    <td className="py-3 px-4 text-light-on-surface-variant whitespace-nowrap">
-                      {formatDateTimeIST(row.settled_at)}
-                    </td>
-                  </tr>
-                ))}
+                {paymentRows.map((row) => {
+                  const pMeta = getStatusMeta(PAYMENT_STATUS, row.payment_status, '—');
+                  const bMeta = getStatusMeta(BOOKING_STATUS, row.status);
+                  return (
+                    <tr key={row.id} className="hover:bg-light-surface-container-low/40">
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-light-on-surface">{row.client_name || '—'}</div>
+                        <div className="font-mono text-[11px] text-light-outline">{row.client_email || '—'}</div>
+                      </td>
+                      <td className="py-3 px-4 font-medium text-light-on-surface">{row.therapist_name || '—'}</td>
+                      <td className="py-3 px-4 text-light-on-surface-variant whitespace-nowrap">
+                        {formatSlotIST(row.starts_at)}
+                      </td>
+                      <td className="py-3 px-4 font-mono font-bold tabular-nums">{formatINR(row.fee_paise)}</td>
+                      <td className="py-3 px-4">
+                        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${pMeta.badge}`}>
+                          {pMeta.label}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[12px] text-light-on-surface-variant">
+                        {row.payment_reference || '—'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${bMeta.badge}`}>
+                          {bMeta.label}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
           <PaginationBar
-            offset={ledgerOffset}
+            offset={paymentsOffset}
             limit={PAGE_SIZE}
-            count={ledgerRows.length}
-            totalCount={ledgerTotal}
-            onPageChange={setLedgerOffset}
+            count={paymentRows.length}
+            totalCount={paymentsTotal}
+            onPageChange={setPaymentsOffset}
           />
         </div>
       )}
