@@ -42,6 +42,7 @@ export function useBookingsList(filters) {
     queryKey: ['admin', 'bookings', filters],
     queryFn: () => bookingsApi.listBookings({ limit: PAGE_SIZE, ...filters }),
     placeholderData: keepPreviousData,
+    refetchInterval: 10_000,
   });
 }
 
@@ -175,6 +176,7 @@ export function useCallPresence(bookingId) {
     queryKey: ['admin', 'call-presence', bookingId],
     queryFn: () => bookingsApi.getCallPresence(bookingId),
     enabled: Boolean(bookingId),
+    refetchInterval: 10_000,
   });
 }
 
@@ -183,6 +185,7 @@ export function useCallSummary(bookingId) {
     queryKey: ['admin', 'call-summary', bookingId],
     queryFn: () => bookingsApi.getCallSummary(bookingId),
     enabled: Boolean(bookingId),
+    refetchInterval: 10_000,
   });
 }
 

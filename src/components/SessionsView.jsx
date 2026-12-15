@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
 import {
   PAGE_SIZE,
   useBookingsList,
@@ -69,6 +71,7 @@ function toIstRangeBound(dateStr, endOfDay = false) {
 }
 
 export default function SessionsView({ search, onNotify }) {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialStatus = searchParams.get('status');
   const urlSearch = searchParams.get('search') || '';
@@ -96,6 +99,24 @@ export default function SessionsView({ search, onNotify }) {
   useEffect(() => {
     setOffset(0);
   }, [effectiveSearch, activeChip, formatFilter, fromDate, toDate]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-call-presence-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'call_presence' },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['admin', 'bookings'] });
+          queryClient.invalidateQueries({ queryKey: ['admin', 'call-presence'] });
+          queryClient.invalidateQueries({ queryKey: ['admin', 'call-summary'] });
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
 
   const chipObj = STATUS_CHIPS.find((c) => c.key === activeChip) || STATUS_CHIPS[0];
   const metricsQuery = usePlatformMetrics();
@@ -340,12 +361,24 @@ export default function SessionsView({ search, onNotify }) {
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <StatusBadge meta={statusMeta} />
-                          {isLive && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/15 text-success">
+                          {row.call_ongoing ? (
+                            <span
+                              title="Both client and clinician are currently connected in the call"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-success/15 text-success"
+                            >
                               <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                              Live
+                              Ongoing
                             </span>
+                          ) : (
+                            <>
+                              <StatusBadge meta={statusMeta} />
+                              {isLive && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/15 text-success">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                                  Live
+                                </span>
+                              )}
+                            </>
                           )}
                           {row.needs_review && (
                             <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300">
@@ -479,9 +512,30 @@ function SessionDetailDrawer({ booking, commissionBps, commissionPct, onClose, o
   const [refundReference, setRefundReference] = useState('');
 
   const [mountNow] = useState(() => Date.now());
+  const [liveTickNow, setLiveTickNow] = useState(() => Date.now());
   const slotsQuery = useClinicianSlots(booking.therapist_id, false);
   const callPresenceQuery = useCallPresence(booking.id);
   const callSummaryQuery = useCallSummary(booking.id);
+
+  const presenceRowsForLive = callPresenceQuery.data || [];
+  const isCallOngoing = (() => {
+    if (booking.status !== 'confirmed') return false;
+    const nowMs = liveTickNow;
+    const hasActiveClient = presenceRowsForLive.some(
+      (r) => r.role === 'client' && !r.left_at && nowMs - new Date(r.last_seen_at).getTime() <= 75_000
+    );
+    const hasActiveTherapist = presenceRowsForLive.some(
+      (r) =>
+        r.role === 'therapist' && !r.left_at && nowMs - new Date(r.last_seen_at).getTime() <= 75_000
+    );
+    return hasActiveClient && hasActiveTherapist;
+  })();
+
+  useEffect(() => {
+    if (!isCallOngoing) return undefined;
+    const id = setInterval(() => setLiveTickNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [isCallOngoing]);
   const openSlots = (slotsQuery.data || []).filter((s) => s.status === 'open');
   const selectedNewSlot = openSlots.find((s) => s.id === newSlotId);
 
@@ -577,7 +631,14 @@ function SessionDetailDrawer({ booking, commissionBps, commissionPct, onClose, o
               {booking.client_name} · {booking.therapist_name}
             </h2>
             <div className="flex items-center gap-2 mt-2">
-              <StatusBadge meta={statusMeta} />
+              {isCallOngoing ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-success/15 text-success">
+                  <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                  Ongoing
+                </span>
+              ) : (
+                <StatusBadge meta={statusMeta} />
+              )}
               <span className={`font-body text-[12px] ${refundMeta.cls}`}>
                 Refund: {refundMeta.label}
               </span>
@@ -627,10 +688,16 @@ function SessionDetailDrawer({ booking, commissionBps, commissionPct, onClose, o
         {(() => {
           const presenceRows = callPresenceQuery.data || [];
           const summary = callSummaryQuery.data || null;
-          const connectedSec = Number(summary?.connected_seconds || 0);
+          const baseConnectedSec = Number(summary?.connected_seconds || 0);
+          const liveDeltaSec =
+            isCallOngoing && callSummaryQuery.dataUpdatedAt
+              ? Math.max(0, Math.floor((liveTickNow - callSummaryQuery.dataUpdatedAt) / 1000))
+              : 0;
+          const connectedSec = baseConnectedSec + liveDeltaSec;
           const scheduledSec = Number(summary?.scheduled_seconds || 3600);
           const pctConnected =
             scheduledSec > 0 ? Math.min(100, Math.round((connectedSec / scheduledSec) * 100)) : 0;
+          const reachedHalfLive = summary?.reached_half || (scheduledSec > 0 && connectedSec >= 0.5 * scheduledSec);
           const markedBy = summary?.completed_by || booking.completed_by;
 
           return (
@@ -641,12 +708,15 @@ function SessionDetailDrawer({ booking, commissionBps, commissionPct, onClose, o
                 </span>
                 {!callPresenceQuery.isLoading && !callSummaryQuery.isLoading && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
                       presenceRows.length > 0
                         ? 'bg-success/15 text-success'
                         : 'bg-light-surface-container text-light-outline'
                     }`}
                   >
+                    {isCallOngoing && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                    )}
                     {presenceRows.length > 0
                       ? `Connected · ${formatDuration(connectedSec)} (${pctConnected}%)`
                       : 'No call recorded'}
@@ -663,12 +733,12 @@ function SessionDetailDrawer({ booking, commissionBps, commissionPct, onClose, o
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-body">
                     <span
                       className={`px-2 py-0.5 rounded-full font-bold ${
-                        summary?.reached_half
+                        reachedHalfLive
                           ? 'bg-success/15 text-success'
                           : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
                       }`}
                     >
-                      Reached 50%: {summary?.reached_half ? 'Yes' : 'No'}
+                      Reached 50%: {reachedHalfLive ? 'Yes' : 'No'}
                     </span>
                     {markedBy && (
                       <span className="px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-bold">
