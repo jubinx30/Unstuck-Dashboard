@@ -7,6 +7,7 @@ import {
   useCliniciansList,
   useClinicianSlots,
   useInviteClinician,
+  usePlatformSettings,
   useRemoveSlot,
   useSetTherapistStatus,
   useUpdateTherapist,
@@ -35,6 +36,11 @@ export default function CliniciansView({ search, onNotify, initialSubTab = 'dire
   const [showInviteModal, setShowInviteModal] = useState(false);
 
   const countsQuery = useAdminCounts();
+  const settingsQuery = usePlatformSettings();
+  const minFeeRupees =
+    settingsQuery.data?.min_fee_paise != null
+      ? Math.round(settingsQuery.data.min_fee_paise / 100)
+      : 200;
   const pendingAppsCount = countsQuery.data?.clinicians?.pending ?? 0;
 
   useEffect(() => {
@@ -220,19 +226,24 @@ export default function CliniciansView({ search, onNotify, initialSubTab = 'dire
       {selected && (
         <ClinicianDetailDrawer
           clinician={selected}
+          minFeeRupees={minFeeRupees}
           onClose={() => setSelected(null)}
           onNotify={onNotify}
         />
       )}
 
       {showInviteModal && (
-        <InviteClinicianModal onClose={() => setShowInviteModal(false)} onNotify={onNotify} />
+        <InviteClinicianModal
+          minFeeRupees={minFeeRupees}
+          onClose={() => setShowInviteModal(false)}
+          onNotify={onNotify}
+        />
       )}
     </div>
   );
 }
 
-function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
+function ClinicianDetailDrawer({ clinician, minFeeRupees = 200, onClose, onNotify }) {
   const [feeRupees, setFeeRupees] = useState(String(paiseToRupeesNumber(clinician.fee_paise)));
   const [licenseNumber, setLicenseNumber] = useState(clinician.license_number || '');
   const [confirmPause, setConfirmPause] = useState(false);
@@ -250,6 +261,10 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
 
   const handleSaveDetails = async (e) => {
     e.preventDefault();
+    if (!Number.isFinite(Number(feeRupees)) || Number(feeRupees) < minFeeRupees) {
+      onNotify?.(`Minimum session fee is ₹${minFeeRupees}.`, 'error');
+      return;
+    }
     try {
       await updateTherapist.mutateAsync({
         therapistId: clinician.id,
@@ -476,12 +491,12 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
         <form onSubmit={handleSaveDetails} className="flex flex-col gap-3 p-4 rounded-md bg-light-surface-container-low">
           <div className="flex flex-col gap-1">
             <label htmlFor="edit-fee" className="font-body text-[12px] font-bold text-light-on-surface">
-              Session Fee (₹)
+              Session Fee (₹) — Min ₹{minFeeRupees}
             </label>
             <input
               id="edit-fee"
               type="number"
-              min="100"
+              min={minFeeRupees}
               step="1"
               value={feeRupees}
               onChange={(e) => setFeeRupees(e.target.value)}
@@ -559,7 +574,7 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
   );
 }
 
-function InviteClinicianModal({ onClose, onNotify }) {
+function InviteClinicianModal({ minFeeRupees = 200, onClose, onNotify }) {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [licenseNumber, setLicenseNumber] = useState('');
@@ -575,6 +590,10 @@ function InviteClinicianModal({ onClose, onNotify }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
+    if (!Number.isFinite(Number(feeRupees)) || Number(feeRupees) < minFeeRupees) {
+      setFormError(`Minimum session fee is ₹${minFeeRupees}.`);
+      return;
+    }
     try {
       await invite.mutateAsync({
         email: email.trim(),
@@ -657,7 +676,7 @@ function InviteClinicianModal({ onClose, onNotify }) {
             <input
               type="number"
               required
-              min="100"
+              min={minFeeRupees}
               value={feeRupees}
               onChange={(e) => setFeeRupees(e.target.value)}
               className="px-3 py-2 rounded-md border border-light-outline-variant font-mono text-[13px]"

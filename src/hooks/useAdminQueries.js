@@ -289,3 +289,11 @@ export function useUpdateSettings() {
     onSuccess: invalidate,
   });
 }
+
+export function useSetMinFee() {
+  const invalidate = useInvalidator(['settings', 'clinicians']);
+  return useMutation({
+    mutationFn: settingsApi.setMinFee,
+    onSuccess: invalidate,
+  });
+}

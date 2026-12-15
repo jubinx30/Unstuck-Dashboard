@@ -4,7 +4,7 @@ import { callRpc } from './rpc';
 export async function getPlatformSettings() {
   const { data, error } = await supabase
     .from('platform_settings')
-    .select('commission_bps, crisis_banner_enabled, require_license_number')
+    .select('commission_bps, crisis_banner_enabled, require_license_number, min_fee_paise')
     .single();
   if (error) throw error;
   return data;
@@ -20,4 +20,8 @@ export function updateSettings({
     p_crisis_banner_enabled: crisisBannerEnabled,
     p_require_license_number: requireLicenseNumber,
   });
+}
+
+export function setMinFee({ minFeePaise }) {
+  return callRpc('admin_set_min_fee', { p_min_fee_paise: minFeePaise });
 }

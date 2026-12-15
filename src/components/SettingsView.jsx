@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listAuditLog } from '../api/audit';
-import { useAuditLog, usePlatformSettings, useUpdateSettings } from '../hooks/useAdminQueries';
+import { useAuditLog, usePlatformSettings, useSetMinFee, useUpdateSettings } from '../hooks/useAdminQueries';
 import { getFriendlyError } from '../lib/errors';
 import { formatDateTimeIST } from '../lib/format';
 import { EmptyState, ErrorState, SkeletonBlock } from './SharedUI';
@@ -45,6 +45,7 @@ export default function SettingsView({ onNotify }) {
   const navigate = useNavigate();
   const settingsQuery = usePlatformSettings();
   const updateSettings = useUpdateSettings();
+  const setMinFee = useSetMinFee();
 
   const [category, setCategory] = useState(null);
   const [extraRows, setExtraRows] = useState([]);
@@ -53,6 +54,7 @@ export default function SettingsView({ onNotify }) {
   const auditQuery = useAuditLog({ category });
 
   const [commissionInput, setCommissionInput] = useState('18');
+  const [minFeeInput, setMinFeeInput] = useState('200');
   const [confirmCommissionOpen, setConfirmCommissionOpen] = useState(false);
   const [confirmDisableBannerOpen, setConfirmDisableBannerOpen] = useState(false);
 
@@ -61,6 +63,12 @@ export default function SettingsView({ onNotify }) {
       setCommissionInput(String(Math.round(settingsQuery.data.commission_bps / 100)));
     }
   }, [settingsQuery.data?.commission_bps]);
+
+  useEffect(() => {
+    if (settingsQuery.data?.min_fee_paise != null) {
+      setMinFeeInput(String(Math.round(settingsQuery.data.min_fee_paise / 100)));
+    }
+  }, [settingsQuery.data?.min_fee_paise]);
 
   useEffect(() => {
     setExtraRows([]);
@@ -76,6 +84,25 @@ export default function SettingsView({ onNotify }) {
     commissionInput === '' || Number.isNaN(parsedCommission)
       ? savedCommissionPct
       : Math.max(0, Math.min(50, Math.round(parsedCommission)));
+
+  const savedMinFeeRupees =
+    settingsQuery.data?.min_fee_paise != null
+      ? Math.round(settingsQuery.data.min_fee_paise / 100)
+      : 200;
+  const parsedMinFee = Number(minFeeInput);
+  const minFeeRupees =
+    minFeeInput === '' || Number.isNaN(parsedMinFee)
+      ? savedMinFeeRupees
+      : Math.max(0, Math.round(parsedMinFee));
+
+  const handleSaveMinFee = async () => {
+    try {
+      await setMinFee.mutateAsync({ minFeePaise: minFeeRupees * 100 });
+      onNotify?.(`Minimum clinician session fee updated to ₹${minFeeRupees}`);
+    } catch (err) {
+      onNotify?.(getFriendlyError(err), 'error');
+    }
+  };
 
   const handleConfirmSaveCommission = async () => {
     try {
@@ -208,6 +235,41 @@ export default function SettingsView({ onNotify }) {
                     className="px-3 py-1.5 rounded-md bg-light-primary text-light-on-primary font-body text-[12px] font-bold disabled:opacity-50"
                   >
                     Save rate
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 pb-4 border-b border-light-outline-variant/30">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="min-fee-input" className="font-body text-[14px] font-bold text-light-on-surface">
+                  Minimum Clinician Session Fee (₹)
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[13px] text-light-outline">₹</span>
+                  <input
+                    id="min-fee-input"
+                    type="number"
+                    min="0"
+                    step="50"
+                    value={minFeeInput}
+                    onChange={(e) => setMinFeeInput(e.target.value)}
+                    className="w-24 px-2.5 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-[14px] font-bold text-light-primary text-right"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-body text-[12px] text-light-on-surface-variant">
+                  Clinicians cannot set their 1-hour session rate below this floor.
+                </p>
+                {minFeeRupees !== savedMinFeeRupees && (
+                  <button
+                    type="button"
+                    disabled={setMinFee.isPending}
+                    onClick={handleSaveMinFee}
+                    className="px-3 py-1.5 rounded-md bg-light-primary text-light-on-primary font-body text-[12px] font-bold disabled:opacity-50"
+                  >
+                    {setMinFee.isPending ? 'Saving…' : 'Save minimum fee'}
                   </button>
                 )}
               </div>
