@@ -1,5 +1,19 @@
 import { getAvatarUrl, getInitials } from '../lib/supabase';
 
+export function StatusBadge({ meta, prefix = '', className = '' }) {
+  if (!meta) return null;
+  return (
+    <span
+      title={meta.description || undefined}
+      className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+        meta.description ? 'cursor-help' : ''
+      } ${meta.badge} ${className}`}
+    >
+      {prefix ? `${prefix}${meta.label}` : meta.label}
+    </span>
+  );
+}
+
 export function Avatar({ portraitPath, name, size = 'md' }) {
   const url = getAvatarUrl(portraitPath);
   const sizeClass =

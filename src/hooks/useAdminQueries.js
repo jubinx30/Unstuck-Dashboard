@@ -8,6 +8,7 @@ import * as payoutsApi from '../api/payouts';
 import * as settingsApi from '../api/settings';
 import * as auditApi from '../api/audit';
 import * as callLogsApi from '../api/callLogs';
+import * as metricsApi from '../api/metrics';
 
 export const PAGE_SIZE = 25;
 
@@ -28,6 +29,14 @@ export function useAdminOverview() {
   });
 }
 
+export function usePlatformMetrics() {
+  return useQuery({
+    queryKey: ['admin', 'platform-metrics'],
+    queryFn: metricsApi.getPlatformMetrics,
+    staleTime: 30_000,
+  });
+}
+
 export function useBookingsList(filters) {
   return useQuery({
     queryKey: ['admin', 'bookings', filters],
@@ -36,11 +45,11 @@ export function useBookingsList(filters) {
   });
 }
 
-export function useCallLogs({ therapistId = null, clientId = null, limit = 25 } = {}) {
+export function useCallLogs({ therapistId = null, clientId = null, bookingId = null, limit = 25 } = {}) {
   return useQuery({
-    queryKey: ['admin', 'call-logs', therapistId, clientId, limit],
-    queryFn: () => callLogsApi.listCallLogs({ therapistId, clientId, limit }),
-    enabled: Boolean(therapistId || clientId),
+    queryKey: ['admin', 'call-logs', therapistId, clientId, bookingId, limit],
+    queryFn: () => callLogsApi.listCallLogs({ therapistId, clientId, bookingId, limit }),
+    enabled: Boolean(therapistId || clientId || bookingId),
   });
 }
 
@@ -121,6 +130,7 @@ function useInvalidator(keys) {
   const queryClient = useQueryClient();
   return () => {
     queryClient.invalidateQueries({ queryKey: ['admin', 'counts'] });
+    queryClient.invalidateQueries({ queryKey: ['admin', 'platform-metrics'] });
     queryClient.invalidateQueries({ queryKey: ['admin', 'audit-log'] });
     for (const key of keys) {
       queryClient.invalidateQueries({ queryKey: ['admin', key] });
@@ -160,6 +170,22 @@ export function useCompleteBooking() {
   });
 }
 
+export function useCallPresence(bookingId) {
+  return useQuery({
+    queryKey: ['admin', 'call-presence', bookingId],
+    queryFn: () => bookingsApi.getCallPresence(bookingId),
+    enabled: Boolean(bookingId),
+  });
+}
+
+export function useCallSummary(bookingId) {
+  return useQuery({
+    queryKey: ['admin', 'call-summary', bookingId],
+    queryFn: () => bookingsApi.getCallSummary(bookingId),
+    enabled: Boolean(bookingId),
+  });
+}
+
 export function useSetBookingNote() {
   const invalidate = useInvalidator(['bookings']);
   return useMutation({
@@ -192,6 +218,14 @@ export function useUpdateTherapist() {
   });
 }
 
+export function useUpdateClinicianUpi() {
+  const invalidate = useInvalidator(['payout-overview', 'clinicians']);
+  return useMutation({
+    mutationFn: cliniciansApi.updateClinicianUpi,
+    onSuccess: invalidate,
+  });
+}
+
 export function useAddSlot() {
   const invalidate = useInvalidator(['slots', 'clinicians']);
   return useMutation({
@@ -220,6 +254,14 @@ export function useSetClientStatus() {
   const invalidate = useInvalidator(['clients', 'overview']);
   return useMutation({
     mutationFn: clientsApi.setClientStatus,
+    onSuccess: invalidate,
+  });
+}
+
+export function useAutoSettlePayouts() {
+  const invalidate = useInvalidator(['finance-summary', 'payout-overview', 'payout-ledger', 'counts']);
+  return useMutation({
+    mutationFn: payoutsApi.runAutoSettlePayouts,
     onSuccess: invalidate,
   });
 }

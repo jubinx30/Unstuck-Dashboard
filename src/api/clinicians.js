@@ -54,6 +54,15 @@ export function removeSlot(slotId) {
   return callRpc('admin_remove_slot', { p_slot_id: slotId });
 }
 
+export async function updateClinicianUpi({ therapistId, upiId }) {
+  const { error } = await supabase
+    .from('therapists')
+    .update({ upi_id: upiId.trim() })
+    .eq('id', therapistId);
+  if (error) throw error;
+  return { ok: true };
+}
+
 export async function inviteClinician(payload) {
   const { data, error } = await supabase.functions.invoke('invite-clinician', {
     body: payload,

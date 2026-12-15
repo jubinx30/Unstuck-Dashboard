@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   PAGE_SIZE,
   useAddSlot,
+  useAdminCounts,
   useCliniciansList,
   useClinicianSlots,
   useInviteClinician,
@@ -12,7 +14,8 @@ import {
 import { getFriendlyError } from '../lib/errors';
 import { formatINR, formatSlotIST, istInputToIso, paiseToRupeesNumber, rupeesToPaise } from '../lib/format';
 import { CLINICIAN_STATUS, getStatusMeta } from '../lib/labels';
-import { Avatar, EmptyState, ErrorState, PaginationBar, TableSkeleton } from './SharedUI';
+import ApplicationsView from './ApplicationsView';
+import { Avatar, EmptyState, ErrorState, PaginationBar, StatusBadge, TableSkeleton } from './SharedUI';
 
 const CHIPS = [
   { key: 'all', label: 'All (Verified & Paused)', status: null },
@@ -20,39 +23,76 @@ const CHIPS = [
   { key: 'suspended', label: 'Paused', status: 'suspended' },
 ];
 
-export default function CliniciansView({ search, onNotify }) {
+export default function CliniciansView({ search, onNotify, initialSubTab = 'directory' }) {
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const resolvedInitialTab =
+    tabParam === 'applications' || tabParam === 'directory' ? tabParam : initialSubTab;
+  const [subTab, setSubTab] = useState(resolvedInitialTab);
   const [chip, setChip] = useState('all');
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
+
+  const countsQuery = useAdminCounts();
+  const pendingAppsCount = countsQuery.data?.clinicians?.pending ?? 0;
+
+  useEffect(() => {
+    if (tabParam === 'applications' || tabParam === 'directory') {
+      setSubTab(tabParam);
+    }
+  }, [tabParam]);
 
   useEffect(() => {
     setOffset(0);
   }, [search, chip]);
 
   const activeChip = CHIPS.find((c) => c.key === chip) || CHIPS[0];
-  const query = useCliniciansList({ status: activeChip.status, search, offset });
+  const query = useCliniciansList(
+    { status: activeChip.status, search, offset },
+    subTab === 'directory'
+  );
   const rows = query.data || [];
   const totalCount = rows[0]?.total_count ?? 0;
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Toolbar */}
+      {/* Top Sub-tabs: Directory vs Applications */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {CHIPS.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => setChip(c.key)}
-              className={`px-3.5 py-1.5 rounded-full font-body text-[13px] font-bold transition-colors ${chip === c.key
+        <div className="inline-flex rounded-md bg-light-surface-container-low p-1 border border-light-outline-variant/40">
+          <button
+            type="button"
+            onClick={() => setSubTab('directory')}
+            className={`px-3.5 py-1.5 rounded font-body text-[13px] font-bold transition-colors ${
+              subTab === 'directory'
                 ? 'bg-light-primary text-light-on-primary'
-                : 'bg-light-surface-container-lowest border border-light-outline-variant/50 text-light-on-surface-variant hover:bg-light-surface-container-low'
+                : 'text-light-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            Directory
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('applications')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded font-body text-[13px] font-bold transition-colors ${
+              subTab === 'applications'
+                ? 'bg-light-primary text-light-on-primary'
+                : 'text-light-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            <span>Applications</span>
+            {pendingAppsCount > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full font-mono text-[11px] tabular-nums ${
+                  subTab === 'applications'
+                    ? 'bg-light-on-primary/20 text-light-on-primary'
+                    : 'bg-light-secondary-container text-light-on-secondary-container'
                 }`}
-            >
-              {c.label}
-            </button>
-          ))}
+              >
+                {pendingAppsCount}
+              </span>
+            )}
+          </button>
         </div>
 
         <button
@@ -65,7 +105,28 @@ export default function CliniciansView({ search, onNotify }) {
         </button>
       </div>
 
-      {/* Grid */}
+      {subTab === 'applications' ? (
+        <ApplicationsView onNotify={onNotify} />
+      ) : (
+        <>
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-center gap-2">
+            {CHIPS.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => setChip(c.key)}
+                className={`px-3.5 py-1.5 rounded-full font-body text-[13px] font-bold transition-colors ${chip === c.key
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'bg-light-surface-container-lowest border border-light-outline-variant/50 text-light-on-surface-variant hover:bg-light-surface-container-low'
+                  }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Grid */}
       {query.isLoading ? (
         <TableSkeleton rows={5} />
       ) : query.isError ? (
@@ -101,9 +162,7 @@ export default function CliniciansView({ search, onNotify }) {
                         </p>
                       </div>
                     </div>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${statusMeta.badge}`}>
-                      {statusMeta.label}
-                    </span>
+                    <StatusBadge meta={statusMeta} className="shrink-0" />
                   </div>
 
                   {focusList.length > 0 && (
@@ -154,6 +213,8 @@ export default function CliniciansView({ search, onNotify }) {
             onPageChange={setOffset}
           />
         </div>
+      )}
+        </>
       )}
 
       {selected && (
@@ -255,7 +316,7 @@ function ClinicianDetailDrawer({ clinician, onClose, onNotify }) {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-light-on-surface/40">
-      <div className="w-full max-w-[582px] bg-light-surface-container-lowest h-full overflow-y-auto shadow-2xl p-6 flex flex-col gap-5">
+      <div className="w-full max-w-full sm:max-w-[582px] bg-light-surface-container-lowest h-full overflow-y-auto shadow-2xl p-4 sm:p-6 flex flex-col gap-5">
         <div className="flex items-start justify-between gap-3 border-b border-light-outline-variant/30 pb-4">
           <div className="flex items-center gap-3 min-w-0">
             <Avatar portraitPath={clinician.portrait_path} name={clinician.display_name} size="lg" />

@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { RequireAdmin } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import AdminLoginScreen from './components/AdminLoginScreen';
-import ApplicationsView from './components/ApplicationsView';
 import ClientsView from './components/ClientsView';
 import CliniciansView from './components/CliniciansView';
 import CreateBookingModal from './components/CreateBookingModal';
@@ -13,7 +12,7 @@ import SessionsView from './components/SessionsView';
 import SettingsView from './components/SettingsView';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
-import { useAdminCounts, usePlatformSettings } from './hooks/useAdminQueries';
+import { useAdminCounts, usePlatformMetrics } from './hooks/useAdminQueries';
 import { useDebounce } from './hooks/useDebounce';
 
 const TAB_META = {
@@ -62,10 +61,13 @@ function DashboardShell() {
   const debouncedSearch = useDebounce(globalSearch, 300);
 
   const countsQuery = useAdminCounts();
-  const settingsQuery = usePlatformSettings();
+  const metricsQuery = usePlatformMetrics();
 
-  const activeTab = location.pathname.replace(/^\//, '').split('/')[0] || 'overview';
-  const meta = TAB_META[activeTab] || TAB_META.overview;
+  const rawTab = location.pathname.replace(/^\//, '').split('/')[0] || 'overview';
+  const activeTab = rawTab === 'applications' ? 'clinicians' : rawTab;
+  const meta = TAB_META[rawTab] || TAB_META.overview;
+  const canCreateBooking = activeTab === 'overview' || activeTab === 'sessions';
+  const showSearch = ['sessions', 'clinicians', 'clients', 'payouts'].includes(activeTab);
 
   const notify = useCallback((message, tone = 'success') => {
     setToast({ message, tone });
@@ -79,16 +81,18 @@ function DashboardShell() {
     };
   }, []);
 
-  const badges = {
-    upcomingSessions: countsQuery.data?.bookings?.confirmed ?? 0,
-    pendingApps: countsQuery.data?.clinicians?.pending ?? 0,
-    pendingPayouts: countsQuery.data?.payouts_pending ?? 0,
-  };
+  const refundDue = metricsQuery.data?.counts?.refundDue ?? 0;
+  const sessionsNext24h = metricsQuery.data?.counts?.sessionsNext24h ?? 0;
+  const pendingApps =
+    metricsQuery.data?.counts?.pendingApplications ?? countsQuery.data?.clinicians?.pending ?? 0;
+  const payoutsOwed =
+    metricsQuery.data?.counts?.payoutsOwedClinicians ?? countsQuery.data?.payouts_pending ?? 0;
 
-  const commissionRate =
-    settingsQuery.data?.commission_bps != null
-      ? Math.round(settingsQuery.data.commission_bps / 100)
-      : undefined;
+  const badges = {
+    upcomingSessions: refundDue + sessionsNext24h,
+    pendingApps,
+    pendingPayouts: refundDue + payoutsOwed,
+  };
 
   return (
     <div className="min-h-screen flex bg-light-surface text-light-on-surface">
@@ -110,9 +114,14 @@ function DashboardShell() {
           subtitle={meta.subtitle}
           globalSearch={globalSearch}
           onGlobalSearchChange={setGlobalSearch}
+          showSearch={showSearch}
+          searchPlaceholder={
+            activeTab === 'sessions'
+              ? 'Search user, clinician or booking ID'
+              : 'Search active list...'
+          }
           onOpenMobileNav={() => setMobileNavOpen(true)}
-          onQuickAction={() => setShowBookingModal(true)}
-          commissionRate={commissionRate}
+          onQuickAction={canCreateBooking ? () => setShowBookingModal(true) : null}
         />
 
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
@@ -128,7 +137,13 @@ function DashboardShell() {
             />
             <Route
               path="/applications"
-              element={<ApplicationsView onNotify={notify} />}
+              element={
+                <CliniciansView
+                  search={debouncedSearch}
+                  onNotify={notify}
+                  initialSubTab="applications"
+                />
+              }
             />
             <Route
               path="/clients"

@@ -19,7 +19,6 @@ export default function CreateBookingModal({ open, onClose, onSuccess }) {
 
   const [selectedSlotId, setSelectedSlotId] = useState('');
   const [format, setFormat] = useState('video');
-  const [markPaid, setMarkPaid] = useState(true);
   const [paymentReference, setPaymentReference] = useState('');
   const [adminNote, setAdminNote] = useState('');
   const [formError, setFormError] = useState('');
@@ -68,8 +67,8 @@ export default function CreateBookingModal({ open, onClose, onSuccess }) {
       setFormError('Select an open time slot.');
       return;
     }
-    if (markPaid && !paymentReference.trim()) {
-      setFormError('Enter the payment reference (UTR) or turn off "Payment received".');
+    if (!paymentReference.trim()) {
+      setFormError('Payment reference (UTR / Razorpay ID) is required to confirm a booking.');
       return;
     }
 
@@ -78,8 +77,8 @@ export default function CreateBookingModal({ open, onClose, onSuccess }) {
         clientId: selectedClient.id,
         slotId: selectedSlotId,
         format,
-        markPaid,
-        paymentReference: markPaid ? paymentReference.trim() : null,
+        markPaid: true,
+        paymentReference: paymentReference.trim(),
         adminNote: adminNote.trim() || null,
       });
       onSuccess?.('Booking created');
@@ -281,49 +280,30 @@ export default function CreateBookingModal({ open, onClose, onSuccess }) {
             </div>
           </div>
 
-          {/* 5. Payment received */}
-          <div className="p-3.5 rounded-md bg-light-surface-container-low flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-body text-[13px] font-bold text-light-on-surface">Payment received</p>
-                <p className="font-body text-[11px] text-light-on-surface-variant">
-                  {markPaid
-                    ? 'Confirmed immediately with payment reference.'
-                    : 'Off creates an unpaid 10-minute hold.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMarkPaid((prev) => !prev)}
-                aria-pressed={markPaid}
-                className={`w-11 h-6 rounded-full transition-colors p-0.5 ${
-                  markPaid ? 'bg-light-primary' : 'bg-light-outline-variant'
-                }`}
-              >
-                <span
-                  className={`block w-5 h-5 rounded-full bg-white transition-transform ${
-                    markPaid ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+          {/* 5. Payment reference (required) */}
+          <div className="p-3.5 rounded-md bg-light-surface-container-low flex flex-col gap-2">
+            <div>
+              <p className="font-body text-[13px] font-bold text-light-on-surface">
+                Payment Verification
+              </p>
+              <p className="font-body text-[11px] text-light-on-surface-variant">
+                Bookings can only be created with a verified payment reference.
+              </p>
             </div>
-
-            {markPaid && (
-              <div className="flex flex-col gap-1">
-                <label htmlFor="payment-ref" className="font-body text-[12px] font-bold text-light-on-surface">
-                  Payment reference (UTR) *
-                </label>
-                <input
-                  id="payment-ref"
-                  type="text"
-                  required
-                  value={paymentReference}
-                  onChange={(e) => setPaymentReference(e.target.value)}
-                  placeholder="e.g. UTR4120987654"
-                  className="w-full px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-[13px]"
-                />
-              </div>
-            )}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="payment-ref" className="font-body text-[12px] font-bold text-light-on-surface">
+                Payment reference (UTR / Razorpay ID) *
+              </label>
+              <input
+                id="payment-ref"
+                type="text"
+                required
+                value={paymentReference}
+                onChange={(e) => setPaymentReference(e.target.value)}
+                placeholder="e.g. pay_... or UTR4120987654"
+                className="w-full px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-[13px]"
+              />
+            </div>
           </div>
 
           {/* 6. Internal admin note */}

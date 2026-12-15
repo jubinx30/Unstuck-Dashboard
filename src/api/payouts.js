@@ -1,3 +1,4 @@
+import { supabase } from '../lib/supabase';
 import { callRpc } from './rpc';
 
 export function getFinanceSummary() {
@@ -24,6 +25,13 @@ export function settleAllPayouts({ reference }) {
   return callRpc('admin_settle_all_payouts', {
     p_reference: reference.trim(),
   });
+}
+
+export async function runAutoSettlePayouts() {
+  const { data, error } = await supabase.functions.invoke('auto-settle-payouts');
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
 }
 
 export function listPayouts({ therapistId = null, limit = 25, offset = 0 } = {}) {

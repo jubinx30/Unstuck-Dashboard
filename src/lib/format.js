@@ -93,3 +93,18 @@ export function formatDuration(totalSeconds) {
   if (mins > 0) return `${mins}m ${rem}s`;
   return `${rem}s`;
 }
+
+export function formatRelativeFuture(iso, nowMs = Date.now()) {
+  if (!iso) return null;
+  const targetMs = new Date(iso).getTime();
+  if (Number.isNaN(targetMs)) return null;
+  const diffSec = Math.round((targetMs - nowMs) / 1000);
+  if (diffSec < 0) return null;
+  if (diffSec < 60) return 'starting soon';
+  const diffMin = Math.round(diffSec / 60);
+  if (diffMin < 60) return `in ${diffMin} min`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `in ${diffHr} ${diffHr === 1 ? 'hour' : 'hours'}`;
+  const diffDays = Math.round(diffHr / 24);
+  return `in ${diffDays} ${diffDays === 1 ? 'day' : 'days'}`;
+}

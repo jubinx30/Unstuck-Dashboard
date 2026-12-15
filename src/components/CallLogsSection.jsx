@@ -28,7 +28,7 @@ export default function CallLogsSection({ therapistId = null, clientId = null })
         <p className="font-body text-[12px] text-light-outline">Loading call logs…</p>
       ) : query.isError ? (
         <p className="font-body text-[12px] text-light-outline">
-          Call logs unavailable yet (ensure the <code className="font-mono">call_logs</code> table is created).
+          Call logs are not available right now.
         </p>
       ) : logs.length === 0 ? (
         <p className="font-body text-[12px] text-light-outline">No calls recorded yet.</p>

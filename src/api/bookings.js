@@ -10,6 +10,7 @@ export function listBookings({
   to = null,
   limit = 25,
   offset = 0,
+  needsReview = false,
 } = {}) {
   return callRpc('admin_list_bookings', {
     p_status: status || null,
@@ -21,6 +22,7 @@ export function listBookings({
     p_to: to || null,
     p_limit: limit,
     p_offset: offset,
+    p_needs_review: Boolean(needsReview),
   });
 }
 
@@ -57,8 +59,19 @@ export function rescheduleBooking({ bookingId, newSlotId }) {
   });
 }
 
-export function completeBooking(bookingId) {
-  return callRpc('admin_complete_booking', { p_booking_id: bookingId });
+export function completeBooking({ bookingId, reason }) {
+  return callRpc('admin_complete_booking', {
+    p_booking_id: bookingId,
+    p_reason: reason?.trim() || '',
+  });
+}
+
+export function getCallPresence(bookingId) {
+  return callRpc('admin_get_call_presence', { p_booking: bookingId });
+}
+
+export function getCallSummary(bookingId) {
+  return callRpc('admin_get_call_summary', { p_booking: bookingId });
 }
 
 export function setBookingNote({ bookingId, note }) {
