@@ -65,21 +65,49 @@ export function AuthProvider({ children }) {
     };
   }, [verifyAdmin]);
 
+function isNetworkError(err) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  if (!err) return false;
+  if (err.name === 'AuthRetryableFetchError' || err.status === 0) return true;
+  const msg = String(err.message || err);
+  return /failed to fetch|network|timeout|timed out|offline|load failed/i.test(msg);
+}
+
   const signIn = useCallback(async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      return { ok: false, error: 'Invalid email or password.' };
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        return {
+          ok: false,
+          error: isNetworkError(error)
+            ? 'Check your network connection and try again.'
+            : 'Invalid email or password.',
+        };
+      }
+      const { data: adminFlag, error: rpcError } = await supabase.rpc('is_admin');
+      if (rpcError || adminFlag !== true) {
+        await supabase.auth.signOut().catch(() => {});
+        setSession(null);
+        setIsAdmin(false);
+        return {
+          ok: false,
+          error:
+            rpcError && isNetworkError(rpcError)
+              ? 'Check your network connection and try again.'
+              : 'This account does not have admin access.',
+        };
+      }
+      setSession(data.session);
+      setIsAdmin(true);
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: isNetworkError(err)
+          ? 'Check your network connection and try again.'
+          : 'Unable to sign in right now. Please try again.',
+      };
     }
-    const { data: adminFlag, error: rpcError } = await supabase.rpc('is_admin');
-    if (rpcError || adminFlag !== true) {
-      await supabase.auth.signOut();
-      setSession(null);
-      setIsAdmin(false);
-      return { ok: false, error: 'This account does not have admin access.' };
-    }
-    setSession(data.session);
-    setIsAdmin(true);
-    return { ok: true };
   }, []);
 
   const signOut = useCallback(async () => {
